@@ -13,7 +13,6 @@ Usage:
 
 Commands (type and press Enter):
     play, pause, stop, next, prev
-    vol+, vol-
     meta        — request metadata refresh
     state       — print current engine state
     quit / q    — shutdown
@@ -71,10 +70,6 @@ def register_display_handlers(engine: BridgeEngine) -> None:
         icon = {"playing": "▶", "paused": "⏸", "stopped": "⏹"}.get(status.value, "?")
         print(f"  [{_ts()}] {icon} {status.value}")
 
-    def on_volume(percent: int) -> None:
-        bar = "█" * (percent // 5) + "░" * (20 - percent // 5)
-        print(f"  [{_ts()}] VOL [{bar}] {percent}%")
-
     def on_cover_art(path: Path) -> None:
         size_kb = path.stat().st_size / 1024
         print(f"  [{_ts()}] COVER ART → {path.name} ({size_kb:.1f} KB)")
@@ -91,7 +86,6 @@ def register_display_handlers(engine: BridgeEngine) -> None:
     engine.on("state_changed", on_state)
     engine.on("metadata", on_metadata)
     engine.on("playback", on_playback)
-    engine.on("volume", on_volume)
     engine.on("cover_art", on_cover_art)
     engine.on("stream_started", on_stream_started)
     engine.on("stream_stopped", on_stream_stopped)
@@ -106,7 +100,6 @@ def print_state(engine: BridgeEngine) -> None:
     print(f"  Local addr : {s.local_addr or '(unknown)'}")
     print(f"  Device addr: {s.device_addr or '(none)'}")
     print(f"  Track      : {s.metadata.summary()}")
-    print(f"  Volume     : {s.volume_percent}%")
     print(f"  Cover art  : {s.cover_art_path or '(none)'}")
     print()
 
@@ -117,8 +110,6 @@ COMMANDS = {
     "stop":  lambda e: e.stop_playback(),
     "next":  lambda e: e.next_track(),
     "prev":  lambda e: e.prev_track(),
-    "vol+":  lambda e: e.volume_up(),
-    "vol-":  lambda e: e.volume_down(),
     "meta":  lambda e: e.request_metadata(),
 }
 
@@ -140,7 +131,7 @@ async def input_loop(engine: BridgeEngine) -> None:
             print_state(engine)
             continue
         if cmd == "help":
-            print("  Commands: play, pause, stop, next, prev, vol+, vol-, meta, state, quit")
+            print("  Commands: play, pause, stop, next, prev, meta, state, quit")
             continue
         action = COMMANDS.get(cmd)
         if action:
@@ -201,7 +192,7 @@ async def main() -> None:
 
     except FileNotFoundError as e:
         print(f"\n  ERROR: {e}")
-        print("  Make sure bt_bridge.exe is built. See CONTEXT.md §7.")
+        print("  Make sure bt_bridge.exe is built. See README.md.")
     except ConnectionError as e:
         print(f"\n  ERROR: {e}")
         print("  Is bt_bridge.exe running and IPC server listening on port 9876?")
