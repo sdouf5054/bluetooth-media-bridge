@@ -51,6 +51,7 @@ class _StatusDot(QWidget):
     def __init__(self, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self.setFixedSize(10, 10)
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)  # QWidget subclasses ignore background-color without it
         self._state = "IDLE"
         self._update_style()
 
