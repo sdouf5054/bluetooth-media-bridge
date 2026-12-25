@@ -10,7 +10,6 @@ Responsibilities:
     - Reconnect
     - Settings
     - Quit
-  - Show Windows toast notifications on connect/disconnect
   - Manage tray icon lifecycle
 """
 
@@ -19,14 +18,11 @@ from __future__ import annotations
 import logging
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Optional
+from typing import Optional
 
 from PySide6.QtCore import QObject, Signal, Slot, QTimer
 from PySide6.QtGui import QAction, QIcon
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
-
-if TYPE_CHECKING:
-    from .config import AppConfig
 
 logger = logging.getLogger(__name__)
 
@@ -64,11 +60,9 @@ class TrayApp(QObject):
 
     def __init__(
         self,
-        config: "AppConfig",
         parent: Optional[QObject] = None,
     ) -> None:
         super().__init__(parent)
-        self._config = config
         self._current_state = "IDLE"
         self._device_info = ""
 
@@ -122,18 +116,6 @@ class TrayApp(QObject):
 
         # Update menu items
         self._refresh_menu_state()
-
-    def notify(self, title: str, message: str, icon_type: str = "info") -> None:
-        """Show a Windows toast notification via the tray icon."""
-        if not self._config.get("show_notifications", True):
-            return
-        icon_map = {
-            "info": QSystemTrayIcon.MessageIcon.Information,
-            "warning": QSystemTrayIcon.MessageIcon.Warning,
-            "error": QSystemTrayIcon.MessageIcon.Critical,
-        }
-        msg_icon = icon_map.get(icon_type, QSystemTrayIcon.MessageIcon.Information)
-        self._tray.showMessage(title, message, msg_icon, 3000)
 
     # -- icon loading --------------------------------------------------------
 

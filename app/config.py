@@ -24,17 +24,10 @@ logger = logging.getLogger(__name__)
 # Default config path: project_root/config.json
 _DEFAULT_CONFIG_PATH = Path(__file__).resolve().parent.parent / "config.json"
 
-# Build directory default (same as process_manager)
-_DEFAULT_BUILD_DIR = (
-    Path(__file__).resolve().parent.parent
-    / "bluetooth_bridge" / "btstack" / "port" / "windows-winusb" / "build"
-)
-
 DEFAULTS: dict[str, Any] = {
     # Connection
     "auto_connect": True,
     "auto_reconnect_last_device": True,  # auto-connect to last paired device on startup
-    "build_dir": str(_DEFAULT_BUILD_DIR),
 
     # Audio / Codec
     "preferred_codec": "both",  # "SBC", "AAC", or "both" (let iPhone choose)
@@ -42,16 +35,12 @@ DEFAULTS: dict[str, Any] = {
     # UI / Behavior
     "start_minimized": True,
     "launch_at_startup": False,
-    "show_notifications": False,
 
-    # Window geometry (saved on close)
+    # Window position (saved on close)
     "window_x": -1,
     "window_y": -1,
-    "window_width": 380,
-    "window_height": 520,
 
     # Debug
-    "debug_log_enabled": False,
     "log_max_lines": 5000,
 }
 

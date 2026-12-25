@@ -19,7 +19,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication
 
-from app.config import AppConfig
 from app.tray_app import TrayApp
 
 
@@ -27,8 +26,7 @@ def main() -> None:
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)  # Keep running when no windows open
 
-    config = AppConfig()
-    tray = TrayApp(config)
+    tray = TrayApp()
 
     # Wire up signals for testing
     tray.open_settings_requested.connect(

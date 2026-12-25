@@ -23,7 +23,7 @@ iPhone  ──A2DP──►  bt_bridge.exe  ──TCP/IPC──►  Python GUI
 - Windows 10/11
 - [MSYS2](https://www.msys2.org/) (MinGW64)
 - [Zadig](https://zadig.akeo.ie/) — to replace the dongle driver with WinUSB
-- Python 3.11+
+- Python 3.11 or 3.12 (`winsdk` has no prebuilt package for newer versions)
 
 ## Setup
 

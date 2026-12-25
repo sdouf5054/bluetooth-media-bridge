@@ -145,7 +145,7 @@ class Application:
         )
 
         # Qt components
-        self._tray = TrayApp(self._config)
+        self._tray = TrayApp()
         self._settings = SettingsWindow(self._config)
         self._log_win = LogWindow(
             max_lines=self._config.get("log_max_lines", 5000)
