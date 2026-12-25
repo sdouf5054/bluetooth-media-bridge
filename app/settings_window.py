@@ -74,6 +74,7 @@ class SettingsWindow(QWidget):
       - connection_toggled(bool): engine start (True) / stop (False)
       - connect_requested: manually trigger BT connection
       - disconnect_requested: disconnect BT only, keep engine
+      - auto_reconnect_changed(bool): user toggled auto-connect to last device
       - open_log_requested: user clicked "Debug log"
       - closed: window was closed (hidden to tray)
     """
@@ -82,6 +83,7 @@ class SettingsWindow(QWidget):
     connection_toggled = Signal(bool)       # engine start (True) / stop (False)
     connect_requested = Signal()            # manually trigger BT connection
     disconnect_requested = Signal()         # disconnect BT only, keep engine
+    auto_reconnect_changed = Signal(bool)
     open_log_requested = Signal()
     closed = Signal()
 
@@ -178,6 +180,7 @@ class SettingsWindow(QWidget):
         self._status_label = QLabel("Idle")
         self._status_label.setObjectName("statusLabel")
         self._status_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._status_label.setWordWrap(True)
         conn_layout.addWidget(self._status_label)
 
         # Info grid
@@ -440,6 +443,11 @@ class SettingsWindow(QWidget):
                     }
                 """)
 
+    def show_error(self, message: str) -> None:
+        """Show message in place of the status until the next state change."""
+        self._status_dot.set_state("ERROR")
+        self._status_label.setText(message)
+
     @Slot(str, str, str)
     def update_device_info(
         self,
@@ -483,6 +491,7 @@ class SettingsWindow(QWidget):
     def _on_auto_reconnect_toggled(self, checked: bool) -> None:
         self._config["auto_reconnect_last_device"] = checked
         self._config.save()
+        self.auto_reconnect_changed.emit(checked)
 
     # ── Window events ───────────────────────────────────────────────────────
 

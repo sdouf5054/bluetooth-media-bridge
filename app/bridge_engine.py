@@ -27,6 +27,9 @@ logger = logging.getLogger(__name__)
 # Callback type for engine events
 EngineCallback = Callable[..., None]
 
+# Matches EXIT_DONGLE_OPEN_FAILED in port/windows-winusb/main.c
+EXIT_DONGLE_OPEN_FAILED = 10
+
 
 class ConnectionState(Enum):
     IDLE = auto()          # exe not running
@@ -119,6 +122,12 @@ class BridgeEngine:
         self._smtc: Optional[SMTCManager] = None
         self._loop: Optional[asyncio.AbstractEventLoop] = None
 
+        # Serializes start, stop and cleanup after a crash
+        self._lifecycle_lock = asyncio.Lock()
+        self._startup_task: Optional[asyncio.Task] = None
+        self._startup_error: Optional[ConnectionError] = None
+        self._cleanup_task: Optional[asyncio.Task] = None
+
         # Engine-level event callbacks: event_name -> [handlers]
         self._callbacks: dict[str, list[EngineCallback]] = {}
 
@@ -141,6 +150,11 @@ class BridgeEngine:
     @property
     def state(self) -> BridgeState:
         return self._state
+
+    @property
+    def is_running(self) -> bool:
+        """True from the moment startup begins until the engine is back to IDLE."""
+        return self._state.connection != ConnectionState.IDLE
 
     @property
     def build_dir(self) -> Path:
@@ -183,52 +197,83 @@ class BridgeEngine:
     # -- lifecycle -----------------------------------------------------------
 
     async def start(self) -> None:
-        """Start bt_bridge.exe and connect IPC."""
-        logger.info("Engine starting")
-        self._loop = asyncio.get_event_loop()
-        await self._process.start()
-        self._set_connection(ConnectionState.INITIALIZING)
+        """
+        Start bt_bridge.exe and connect IPC.
 
-        # Initialize SMTC if enabled
+        Does nothing if already running. Returns normally if stop() interrupts it.
+        Raises ConnectionError if the exe exits or IPC never connects.
+        """
+        logger.info("Engine starting")
+        await self._run_startup(launch_exe=True)
+
+    async def _run_startup(self, launch_exe: bool) -> None:
+        async with self._lifecycle_lock:
+            if self.is_running:
+                logger.warning("Engine is already running")
+                return
+            self._loop = asyncio.get_running_loop()
+            self._startup_error = None
+            self._set_connection(ConnectionState.INITIALIZING)
+            task = asyncio.create_task(self._startup(launch_exe))
+            self._startup_task = task
+
+        await asyncio.wait({task})
+
+        if task.cancelled():
+            if self._startup_error:
+                raise self._startup_error
+            return
+
+        error = task.exception()
+        if error:
+            logger.error("Engine startup failed: %s", error)
+            async with self._lifecycle_lock:
+                await self._teardown()
+            raise error
+
+    async def _startup(self, launch_exe: bool) -> None:
+        if launch_exe:
+            await self._process.start()
         if self._enable_smtc:
             await self._init_smtc()
-
-        # Give the exe a moment to start its TCP server
-        await asyncio.sleep(self.IPC_CONNECT_DELAY)
-
-        try:
-            await self._ipc.connect_with_retry(
-                max_attempts=self.IPC_CONNECT_MAX_ATTEMPTS
-            )
-        except ConnectionError:
-            logger.error("Failed to connect IPC after exe start")
-            await self._process.stop()
-            self._set_connection(ConnectionState.IDLE)
-            raise
+        if launch_exe:
+            # Give the exe a moment to start its TCP server
+            await asyncio.sleep(self.IPC_CONNECT_DELAY)
+        await self._ipc.connect_with_retry(max_attempts=self.IPC_CONNECT_MAX_ATTEMPTS)
 
     # Grace period for bt_bridge to complete HCI shutdown
     SHUTDOWN_GRACE_PERIOD = 1.5
 
     async def stop(self) -> None:
-        """Shut down everything cleanly."""
-        logger.info("Engine stopping")
+        """Shut down everything cleanly, interrupting a startup in progress."""
+        async with self._lifecycle_lock:
+            if not self.is_running:
+                return
+            logger.info("Engine stopping")
 
-        # Tell bt_bridge to power off HCI (clean BT disconnect)
-        if self._ipc.connected:
-            try:
-                await self._ipc.send_command("shutdown")
-                logger.info("Shutdown command sent, waiting for HCI power off")
-                await asyncio.sleep(self.SHUTDOWN_GRACE_PERIOD)
-            except Exception:
-                logger.warning("Failed to send shutdown command")
+            if self._startup_task and not self._startup_task.done():
+                self._startup_task.cancel()
+                await asyncio.wait({self._startup_task})
 
+            # Tell bt_bridge to power off HCI (clean BT disconnect)
+            if self._ipc.connected:
+                try:
+                    await self._ipc.send_command("shutdown")
+                    logger.info("Shutdown command sent, waiting for HCI power off")
+                    await asyncio.sleep(self.SHUTDOWN_GRACE_PERIOD)
+                except Exception:
+                    logger.warning("Failed to send shutdown command")
+
+            await self._teardown()
+
+    async def _teardown(self) -> None:
+        """Release IPC, process and SMTC, then report IDLE."""
         await self._ipc.disconnect()
         await self._process.stop()
         if self._smtc:
             self._smtc.shutdown()
             self._smtc = None
-        self._state = BridgeState()
-        self._set_connection(ConnectionState.IDLE)
+        self._reset_state()
 
     async def restart(self) -> None:
         """Full restart cycle."""
@@ -260,6 +305,12 @@ class BridgeEngine:
         """Manually trigger connection to the last known device."""
         await self._ipc.send_command("connect")
 
+    async def set_auto_reconnect(self, enabled: bool) -> None:
+        """Set whether bt_bridge connects to the last device by itself."""
+        self._auto_reconnect = enabled
+        if self._ipc.connected:
+            await self._ipc.send_command("set_auto_reconnect", enabled=enabled)
+
     async def request_metadata(self) -> None:
         await self._ipc.send_command("get_metadata")
 
@@ -268,17 +319,15 @@ class BridgeEngine:
     async def connect_ipc_only(self) -> None:
         """Connect IPC without managing the process (for testing)."""
         logger.info("Engine connecting IPC only (no process management)")
-        self._loop = asyncio.get_event_loop()
-        self._set_connection(ConnectionState.INITIALIZING)
-        if self._enable_smtc:
-            await self._init_smtc()
-        await self._ipc.connect_with_retry(max_attempts=self.IPC_CONNECT_MAX_ATTEMPTS)
+        await self._run_startup(launch_exe=False)
 
     # -- internal: IPC event handlers ----------------------------------------
 
     def _on_ready(self, _type: str, data: dict[str, Any]) -> None:
         self._state.local_addr = data.get("addr", "")
-        self._set_connection(ConnectionState.READY)
+        # bt_bridge repeats 'ready' for every new IPC client, even while a phone is connected
+        if self._state.connection == ConnectionState.INITIALIZING:
+            self._set_connection(ConnectionState.READY)
         logger.info("btstack ready, local addr: %s", self._state.local_addr)
 
     def _on_a2dp_connected(self, _type: str, data: dict[str, Any]) -> None:
@@ -410,9 +459,20 @@ class BridgeEngine:
 
     def _handle_process_exit(self, code: int | None) -> None:
         logger.warning("bt_bridge.exe exited (code=%s)", code)
-        self._state = BridgeState()
-        self._set_connection(ConnectionState.IDLE)
+        if self._startup_task and not self._startup_task.done():
+            if code == EXIT_DONGLE_OPEN_FAILED:
+                message = "Cannot open the Bluetooth dongle. Check that it uses the WinUSB driver."
+            else:
+                message = f"bt_bridge.exe exited during startup (code={code})"
+            self._startup_error = ConnectionError(message)
+            self._startup_task.cancel()
+        self._cleanup_task = asyncio.create_task(self._cleanup_after_exit())
+        self._reset_state()
         self._emit("process_exit", code)
+
+    async def _cleanup_after_exit(self) -> None:
+        async with self._lifecycle_lock:
+            await self._teardown()
 
     # -- internal: SMTC integration -------------------------------------------
 
@@ -446,6 +506,11 @@ class BridgeEngine:
             )
 
     # -- internal: state & events --------------------------------------------
+
+    def _reset_state(self) -> None:
+        # Keeps the old connection so that _set_connection sees a change and reports it
+        self._state = BridgeState(connection=self._state.connection)
+        self._set_connection(ConnectionState.IDLE)
 
     def _set_connection(self, new_state: ConnectionState) -> None:
         if self._state.connection != new_state:

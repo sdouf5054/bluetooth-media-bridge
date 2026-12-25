@@ -100,22 +100,26 @@ class ProcessManager:
             self.exe_path.name, self.build_dir, self._preferred_codec,
         )
 
-        self._process = await asyncio.create_subprocess_exec(
-            *cmd_args,
-            cwd=str(self.build_dir),
-            stdin=asyncio.subprocess.PIPE,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE,
-            env={**os.environ, "PATH": os.environ.get("PATH", "") + r";C:\msys64\mingw64\bin"},
-            # CREATE_NO_WINDOW: hide console window
-            # Note: CREATE_NEW_PROCESS_GROUP can cause ACCESS_VIOLATION
-            # when btstack_stdin_windows tries to access console input
-            creationflags=(
-                0x08000000  # CREATE_NO_WINDOW
-                if os.name == "nt"
-                else 0
-            ),
-        )
+        try:
+            self._process = await asyncio.create_subprocess_exec(
+                *cmd_args,
+                cwd=str(self.build_dir),
+                stdin=asyncio.subprocess.PIPE,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+                env={**os.environ, "PATH": os.environ.get("PATH", "") + r";C:\msys64\mingw64\bin"},
+                # CREATE_NO_WINDOW: hide console window
+                # Note: CREATE_NEW_PROCESS_GROUP can cause ACCESS_VIOLATION
+                # when btstack_stdin_windows tries to access console input
+                creationflags=(
+                    0x08000000  # CREATE_NO_WINDOW
+                    if os.name == "nt"
+                    else 0
+                ),
+            )
+        except BaseException:  # includes CancelledError when stop() interrupts the launch
+            self._state = ProcessState.STOPPED
+            raise
 
         self._state = ProcessState.RUNNING
         logger.info("Process started (pid=%s)", self._process.pid)

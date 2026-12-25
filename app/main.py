@@ -131,7 +131,6 @@ class Application:
     def __init__(self, args: argparse.Namespace) -> None:
         self._args = args
         self._loop: asyncio.AbstractEventLoop | None = None
-        self._engine_running = False
 
         # Config
         self._config = AppConfig()
@@ -226,6 +225,7 @@ class Application:
         settings.connect_requested.connect(self._connect_bt)
         settings.disconnect_requested.connect(self._disconnect_bt)
         settings.codec_changed.connect(self._on_codec_preference_changed)
+        settings.auto_reconnect_changed.connect(self._on_auto_reconnect_changed)
 
     # ── Lifecycle ──────────────────────────────────────────────────────────
 
@@ -255,25 +255,15 @@ class Application:
             else:
                 self._log_win.append_line("[app] Starting bt_bridge...")
                 await self._engine.start()
-            self._engine_running = True
-        except FileNotFoundError as e:
+        except OSError as e:  # base class of FileNotFoundError and ConnectionError
             self._log_win.append_line(f"[app] ERROR: {e}")
-            self._tray.update_state("IDLE")
-            self._settings.update_connection_state("IDLE")
-        except ConnectionError as e:
-            self._log_win.append_line(f"[app] ERROR: {e}")
-            self._tray.update_state("IDLE")
-            self._settings.update_connection_state("IDLE")
+            self._settings.show_error(str(e))
 
     async def _stop_engine(self) -> None:
         """Stop engine gracefully."""
-        if self._engine_running:
+        if self._engine.is_running:
             self._log_win.append_line("[app] Stopping engine...")
             await self._engine.stop()
-            self._engine_running = False
-            self._settings.clear_device_info()
-            self._settings.update_connection_state("IDLE", "")
-            self._tray.update_state("IDLE", "")
 
     # ── Slot handlers (schedule async work from Qt signals) ─────────────────
 
@@ -297,7 +287,7 @@ class Application:
         asyncio.ensure_future(_do_reconnect(), loop=self._loop)
 
     def _disconnect_bt(self) -> None:
-        if self._loop is None or not self._engine_running:
+        if self._loop is None or not self._engine.is_running:
             return
         self._log_win.append_line("[app] Disconnecting BT device...")
         asyncio.ensure_future(
@@ -305,7 +295,7 @@ class Application:
         )
 
     def _connect_bt(self) -> None:
-        if self._loop is None or not self._engine_running:
+        if self._loop is None or not self._engine.is_running:
             return
         self._log_win.append_line("[app] Connecting to last device...")
         asyncio.ensure_future(
@@ -344,6 +334,13 @@ class Application:
         self._log_win.append_line(
             f"[app] Codec preference changed to {codec} (bt_bridge: --codec {bt_codec}). "
             f"Restart engine to apply."
+        )
+
+    def _on_auto_reconnect_changed(self, enabled: bool) -> None:
+        if self._loop is None:
+            return
+        asyncio.ensure_future(
+            self._engine.set_auto_reconnect(enabled), loop=self._loop
         )
 
     def _quit(self) -> None:
