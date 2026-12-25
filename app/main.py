@@ -309,24 +309,22 @@ class Application:
     def _on_state_for_device_info(self, state_name: str, _device_info: str) -> None:
         """Update settings window device info based on engine state."""
         if state_name in ("CONNECTED", "STREAMING"):
-            s = self._engine.state
-            self._settings.update_device_info(
-                device_name=f"Device ({s.device_addr[:8]}...)" if s.device_addr else "Unknown",
-                device_addr=s.device_addr or "—",
-                codec=s.codec or "—",
-            )
-        elif state_name in ("IDLE", "READY", "INITIALIZING"):
+            self._show_device_info()
+        else:
             self._settings.clear_device_info()
 
-    def _on_codec_changed(self, codec_name: str) -> None:
+    def _on_codec_changed(self, _codec_name: str) -> None:
         """Update device info when codec is reported by bt_bridge."""
         if self._engine.state.connection in (ConnectionState.CONNECTED, ConnectionState.STREAMING):
-            s = self._engine.state
-            self._settings.update_device_info(
-                device_name=f"Device ({s.device_addr[:8]}...)" if s.device_addr else "Unknown",
-                device_addr=s.device_addr or "—",
-                codec=codec_name or "—",
-            )
+            self._show_device_info()
+
+    def _show_device_info(self) -> None:
+        s = self._engine.state
+        self._settings.update_device_info(
+            device_name=f"Device ({s.device_addr[:8]}...)" if s.device_addr else "Unknown",
+            device_addr=s.device_addr or "—",
+            codec=s.codec or "—",
+        )
 
     def _on_codec_preference_changed(self, codec: str) -> None:
         """Handle codec selection change from settings UI."""

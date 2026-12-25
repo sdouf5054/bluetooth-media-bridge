@@ -92,12 +92,7 @@ class ProcessManager:
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self._state = ProcessState.STARTING
 
-        # Build command line with --codec argument
-        cmd_args = [str(self.exe_path)]
-        if self._preferred_codec and self._preferred_codec != "both":
-            cmd_args.extend(["--codec", self._preferred_codec])
-        else:
-            cmd_args.extend(["--codec", "both"])
+        cmd_args = [str(self.exe_path), "--codec", self._preferred_codec or "both"]
 
         logger.info(
             "Starting %s (cwd=%s, codec=%s)",

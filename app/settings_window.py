@@ -390,24 +390,10 @@ class SettingsWindow(QWidget):
         # ── Engine button ──
         if is_running:
             self._engine_btn.setText("■  Stop")
-            self._engine_btn.setStyleSheet("""
-                #engineBtn {
-                    background-color: #6B7280; color: white;
-                    border: none; border-radius: 6px;
-                    font-weight: 600; font-size: 12px; padding: 5px 12px;
-                }
-                #engineBtn:hover { background-color: #5B636E; }
-            """)
+            self._set_button_color(self._engine_btn, "#6B7280", "#5B636E")
         else:
             self._engine_btn.setText("▶  Start")
-            self._engine_btn.setStyleSheet("""
-                #engineBtn {
-                    background-color: #2D8C5A; color: white;
-                    border: none; border-radius: 6px;
-                    font-weight: 600; font-size: 12px; padding: 5px 12px;
-                }
-                #engineBtn:hover { background-color: #248A50; }
-            """)
+            self._set_button_color(self._engine_btn, "#2D8C5A", "#248A50")
 
         # ── Connect / Disconnect button ──
         if state_name == "IDLE":
@@ -416,35 +402,29 @@ class SettingsWindow(QWidget):
             self._conn_action_btn.setText("Disconnect")
             self._conn_action_btn.setVisible(True)
             self._conn_action_btn.setEnabled(True)
-            self._conn_action_btn.setStyleSheet("""
-                #connActionBtn {
-                    background-color: #DC4C4C; color: white;
-                    border: none; border-radius: 6px;
-                    font-weight: 600; font-size: 12px; padding: 5px 12px;
-                }
-                #connActionBtn:hover { background-color: #C43E3E; }
-            """)
+            self._set_button_color(self._conn_action_btn, "#DC4C4C", "#C43E3E")
         else:
             self._conn_action_btn.setText("Connect")
             self._conn_action_btn.setVisible(True)
             self._conn_action_btn.setEnabled(state_name == "READY")
             if state_name == "READY":
-                self._conn_action_btn.setStyleSheet("""
-                    #connActionBtn {
-                        background-color: #378ADD; color: white;
-                        border: none; border-radius: 6px;
-                        font-weight: 600; font-size: 12px; padding: 5px 12px;
-                    }
-                    #connActionBtn:hover { background-color: #2E78C4; }
-                """)
+                self._set_button_color(self._conn_action_btn, "#378ADD", "#2E78C4")
             else:
-                self._conn_action_btn.setStyleSheet("""
-                    #connActionBtn {
-                        background-color: #A0AEC0; color: white;
-                        border: none; border-radius: 6px;
-                        font-weight: 600; font-size: 12px; padding: 5px 12px;
-                    }
-                """)
+                self._set_button_color(self._conn_action_btn, "#A0AEC0")
+
+    @staticmethod
+    def _set_button_color(button: QPushButton, color: str, hover_color: str = "") -> None:
+        name = button.objectName()
+        style = f"""
+            #{name} {{
+                background-color: {color}; color: white;
+                border: none; border-radius: 6px;
+                font-weight: 600; font-size: 12px; padding: 5px 12px;
+            }}
+        """
+        if hover_color:
+            style += f"#{name}:hover {{ background-color: {hover_color}; }}"
+        button.setStyleSheet(style)
 
     def show_error(self, message: str, can_fix_driver: bool = False) -> None:
         """Show message in place of the status until the next state change."""
