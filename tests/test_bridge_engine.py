@@ -14,7 +14,7 @@ class FakeBridge:
     """Stands in for bt_bridge.exe: replaces ProcessManager and serves the IPC port."""
 
     def __init__(self, engine: BridgeEngine, listen: bool = True) -> None:
-        self.build_dir = Path(".")
+        self.data_dir = Path(".")
         self.running = False
         self.launches = 0
         self.commands: list[dict] = []
@@ -120,7 +120,7 @@ def test_crash_reports_idle_and_stops_reconnecting() -> None:
     run(scenario())
 
 
-def test_exe_exiting_during_startup_fails_immediately() -> None:
+def test_exe_exiting_during_startup_fails_immediately(tmp_path: Path) -> None:
     async def scenario() -> None:
         engine = BridgeEngine(enable_smtc=False)
         engine._ipc._port = 1
@@ -128,7 +128,7 @@ def test_exe_exiting_during_startup_fails_immediately() -> None:
         engine.on("state_changed", lambda state: states.append(state.name))
         # The Python interpreter rejects "--codec" and exits, like an exe with a missing DLL.
         engine._process.exe_path = Path(sys.executable)
-        engine._process.build_dir = Path(sys.executable).parent
+        engine._process.data_dir = tmp_path
         with pytest.raises(ConnectionError, match="exited during startup"):
             await asyncio.wait_for(engine.start(), timeout=5)
         assert states == ["INITIALIZING", "IDLE"]
@@ -195,6 +195,20 @@ def test_repeated_stop_does_not_kill_the_next_start() -> None:
         await asyncio.sleep(0.2)
         assert bridge.running
         assert engine.state.connection is ConnectionState.READY
+        await engine.stop()
+
+    run(scenario())
+
+
+def test_cover_art_is_read_from_the_data_dir(tmp_path: Path) -> None:
+    async def scenario() -> None:
+        engine, bridge, _ = make()
+        bridge.data_dir = tmp_path
+        (tmp_path / "cover.jpg").write_bytes(b"jpeg")
+        await start_ready(engine, bridge)
+        bridge.send(type="cover_art", path="cover.jpg", size=4)
+        await until(lambda: engine.state.cover_art_path)
+        assert engine.state.cover_art_path == tmp_path / "cover.jpg"
         await engine.stop()
 
     run(scenario())

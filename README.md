@@ -60,7 +60,13 @@ cmake .. -G "Ninja"
 ninja bt_bridge -j$(nproc)
 ```
 
-### 5. Install Python Dependencies
+### 5. Add the Dongle Firmware
+
+Put `rtl8761bu_fw` and `rtl8761bu_config` in `%LOCALAPPDATA%\BluetoothMediaBridge` (create the folder if needed).
+
+This folder also holds the pairing keys, the last connected device and the log, so deleting `build/` does not affect them.
+
+### 6. Install Python Dependencies
 
 ```bash
 pip install -r app/requirements.txt

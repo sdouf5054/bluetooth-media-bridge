@@ -34,6 +34,9 @@ _DEFAULT_BUILD_DIR = (
     / "bluetooth_bridge" / "btstack" / "port" / "windows-winusb" / "build"
 )
 
+# Working directory of bt_bridge.exe: firmware, pairing keys, last device, cover art, log
+_DEFAULT_DATA_DIR = Path(os.environ["LOCALAPPDATA"]) / "BluetoothMediaBridge"
+
 
 class ProcessManager:
     """Manage the bt_bridge.exe child process."""
@@ -48,6 +51,7 @@ class ProcessManager:
     ) -> None:
         self.build_dir = Path(build_dir) if build_dir else _DEFAULT_BUILD_DIR
         self.exe_path = self.build_dir / exe_name
+        self.data_dir = _DEFAULT_DATA_DIR
         self._on_log = on_log
         self._on_exit = on_exit
         self._preferred_codec = preferred_codec
@@ -86,6 +90,7 @@ class ProcessManager:
         if not self.exe_path.is_file():
             raise FileNotFoundError(f"Executable not found: {self.exe_path}")
 
+        self.data_dir.mkdir(parents=True, exist_ok=True)
         self._state = ProcessState.STARTING
 
         # Build command line with --codec argument
@@ -97,13 +102,13 @@ class ProcessManager:
 
         logger.info(
             "Starting %s (cwd=%s, codec=%s)",
-            self.exe_path.name, self.build_dir, self._preferred_codec,
+            self.exe_path.name, self.data_dir, self._preferred_codec,
         )
 
         try:
             self._process = await asyncio.create_subprocess_exec(
                 *cmd_args,
-                cwd=str(self.build_dir),
+                cwd=str(self.data_dir),
                 stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,

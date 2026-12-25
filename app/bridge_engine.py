@@ -4,7 +4,7 @@ bridge_engine.py — Central orchestrator for Bluetooth Media Bridge.
 Responsibilities:
   - Coordinate ProcessManager (exe lifecycle) and IPCClient (comms)
   - Maintain authoritative state (connection, metadata, playback, codec)
-  - Resolve cover art file paths (build_dir relative → absolute)
+  - Resolve cover art file paths (data_dir relative → absolute)
   - Expose a clean async API for upper layers (SMTC, GUI)
 """
 
@@ -407,7 +407,7 @@ class BridgeEngine:
         rel_path = data.get("path", "")
         if not rel_path:
             return
-        abs_path = self._process.build_dir / rel_path
+        abs_path = self._process.data_dir / rel_path
         if abs_path.is_file():
             self._state.cover_art_path = abs_path
             logger.info(
