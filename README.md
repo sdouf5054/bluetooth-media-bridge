@@ -35,6 +35,8 @@ iPhone  ──A2DP──►  bt_bridge.exe  ──TCP/IPC──►  Python GUI
 
 > ⚠️ This replaces the default Windows BT driver. Your dongle will no longer work with Windows Bluetooth settings while WinUSB is active.
 
+Windows can switch the dongle back to the TP-Link driver. The app then shows a **Fix driver** button that reinstalls the WinUSB driver made by Zadig (TP-Link UB500 only, needs administrator approval).
+
 ### 2. Install MSYS2 Dependencies
 
 ```bash
@@ -126,6 +128,7 @@ bluetooth-media-bridge/
 │   ├── tray_app.py       # System tray
 │   ├── settings_window.py
 │   ├── ipc_client.py     # TCP client for bt_bridge
+│   ├── dongle_driver.py  # WinUSB driver repair
 │   ├── smtc_manager.py   # Windows media controls
 │   └── single_instance.py
 ├── bluetooth_bridge/

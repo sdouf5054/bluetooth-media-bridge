@@ -30,6 +30,10 @@ EngineCallback = Callable[..., None]
 EXIT_DONGLE_OPEN_FAILED = 10
 
 
+class DongleOpenError(ConnectionError):
+    """The dongle is unplugged, in use, or not on the WinUSB driver."""
+
+
 class ConnectionState(Enum):
     IDLE = auto()          # exe not running
     INITIALIZING = auto()  # exe running, waiting for 'ready'
@@ -191,7 +195,8 @@ class BridgeEngine:
         Start bt_bridge.exe and connect IPC.
 
         Does nothing if already running. Returns normally if stop() interrupts it.
-        Raises ConnectionError if the exe exits or IPC never connects.
+        Raises ConnectionError if the exe exits or IPC never connects, and its
+        subclass DongleOpenError if the exe cannot open the dongle.
         """
         logger.info("Engine starting")
         await self._run_startup(launch_exe=True)
@@ -443,10 +448,13 @@ class BridgeEngine:
         logger.warning("bt_bridge.exe exited (code=%s)", code)
         if self._startup_task and not self._startup_task.done():
             if code == EXIT_DONGLE_OPEN_FAILED:
-                message = "Cannot open the Bluetooth dongle. Check that it uses the WinUSB driver."
+                self._startup_error = DongleOpenError(
+                    "Cannot open the Bluetooth dongle. Check that it uses the WinUSB driver."
+                )
             else:
-                message = f"bt_bridge.exe exited during startup (code={code})"
-            self._startup_error = ConnectionError(message)
+                self._startup_error = ConnectionError(
+                    f"bt_bridge.exe exited during startup (code={code})"
+                )
             self._startup_task.cancel()
         self._cleanup_task = asyncio.create_task(self._cleanup_after_exit())
         self._reset_state()

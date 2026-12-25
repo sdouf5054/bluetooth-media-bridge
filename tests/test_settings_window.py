@@ -24,3 +24,14 @@ def test_status_dot_is_drawn_in_the_state_color(window: SettingsWindow, state: s
     image = window.grab().toImage()
     center = window._status_dot.geometry().center() * image.devicePixelRatio()
     assert image.pixelColor(center).name().upper() == color
+
+
+def test_fix_driver_button_is_offered_only_for_a_driver_error(window: SettingsWindow) -> None:
+    button = window._fix_driver_btn
+    assert button.isHidden()
+    window.show_error("exe missing")
+    assert button.isHidden()
+    window.show_error("dongle", can_fix_driver=True)
+    assert not button.isHidden()
+    window.update_connection_state("INITIALIZING")
+    assert button.isHidden()

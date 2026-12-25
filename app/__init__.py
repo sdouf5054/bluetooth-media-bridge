@@ -4,6 +4,7 @@
 #   bridge_engine  — Central async orchestrator
 #   process_manager — bt_bridge.exe subprocess lifecycle
 #   ipc_client     — TCP client for bt_bridge IPC protocol
+#   dongle_driver  — WinUSB driver repair
 #   smtc_manager   — Windows SMTC integration
 #   config         — Persistent JSON configuration
 #   tray_app       — System tray icon and menu

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from app.bridge_engine import EXIT_DONGLE_OPEN_FAILED, BridgeEngine, ConnectionState
+from app.bridge_engine import EXIT_DONGLE_OPEN_FAILED, BridgeEngine, ConnectionState, DongleOpenError
 
 
 class FakeBridge:
@@ -142,7 +142,7 @@ def test_dongle_open_failure_names_the_driver() -> None:
         starting = asyncio.create_task(engine.start())
         await until(lambda: bridge.running)
         bridge.crash(EXIT_DONGLE_OPEN_FAILED)
-        with pytest.raises(ConnectionError, match="WinUSB driver"):
+        with pytest.raises(DongleOpenError, match="WinUSB driver"):
             await starting
         assert states == ["INITIALIZING", "IDLE"]
 

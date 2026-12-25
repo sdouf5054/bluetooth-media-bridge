@@ -28,10 +28,12 @@ if __name__ == "__main__":
 from app.bridge_engine import (
     BridgeEngine,
     ConnectionState,
+    DongleOpenError,
     MediaMetadata,
     PlaybackStatus,
 )
 from app.config import AppConfig, verify_startup_path
+from app.dongle_driver import reinstall_winusb
 from app.log_window import LogWindow
 from app.settings_window import SettingsWindow
 from app.tray_app import TrayApp
@@ -210,6 +212,7 @@ class Application:
         settings.disconnect_requested.connect(self._disconnect_bt)
         settings.codec_changed.connect(self._on_codec_preference_changed)
         settings.auto_reconnect_changed.connect(self._on_auto_reconnect_changed)
+        settings.fix_driver_requested.connect(self._fix_driver)
 
     # ── Lifecycle ──────────────────────────────────────────────────────────
 
@@ -241,7 +244,7 @@ class Application:
                 await self._engine.start()
         except OSError as e:  # base class of FileNotFoundError and ConnectionError
             self._log_win.append_line(f"[app] ERROR: {e}")
-            self._settings.show_error(str(e))
+            self._settings.show_error(str(e), can_fix_driver=isinstance(e, DongleOpenError))
 
     async def _stop_engine(self) -> None:
         """Stop engine gracefully."""
@@ -269,6 +272,23 @@ class Application:
             await self._start_engine()
 
         asyncio.ensure_future(_do_reconnect(), loop=self._loop)
+
+    def _fix_driver(self) -> None:
+        if self._loop is None:
+            return
+
+        async def _do_fix() -> None:
+            self._log_win.append_line("[app] Reinstalling the WinUSB driver...")
+            self._settings.show_error("Reinstalling the WinUSB driver. Approve the Windows prompt.")
+            try:
+                await self._loop.run_in_executor(None, reinstall_winusb)
+            except OSError as e:
+                self._log_win.append_line(f"[app] ERROR: {e}")
+                self._settings.show_error(str(e), can_fix_driver=True)
+                return
+            await self._start_engine()
+
+        asyncio.ensure_future(_do_fix(), loop=self._loop)
 
     def _disconnect_bt(self) -> None:
         if self._loop is None or not self._engine.is_running:

@@ -74,6 +74,7 @@ class SettingsWindow(QWidget):
       - connect_requested: manually trigger BT connection
       - disconnect_requested: disconnect BT only, keep engine
       - auto_reconnect_changed(bool): user toggled auto-connect to last device
+      - fix_driver_requested: user clicked "Fix driver" after a dongle error
       - open_log_requested: user clicked "Debug log"
     """
 
@@ -82,6 +83,7 @@ class SettingsWindow(QWidget):
     connect_requested = Signal()            # manually trigger BT connection
     disconnect_requested = Signal()         # disconnect BT only, keep engine
     auto_reconnect_changed = Signal(bool)
+    fix_driver_requested = Signal()
     open_log_requested = Signal()
 
     VERSION = "0.2.0"
@@ -177,6 +179,11 @@ class SettingsWindow(QWidget):
         self._status_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._status_label.setWordWrap(True)
         conn_layout.addWidget(self._status_label)
+
+        self._fix_driver_btn = QPushButton("Fix driver")
+        self._fix_driver_btn.setVisible(False)
+        self._fix_driver_btn.clicked.connect(self.fix_driver_requested.emit)
+        conn_layout.addWidget(self._fix_driver_btn)
 
         # Info grid
         self._info_frame = QFrame()
@@ -364,6 +371,7 @@ class SettingsWindow(QWidget):
         """Update all connection-related UI elements."""
         self._status_dot.set_state(state_name)
         self._current_state = state_name
+        self._fix_driver_btn.setVisible(False)
 
         is_connected = state_name in ("CONNECTED", "STREAMING")
         is_running = state_name not in ("IDLE",)
@@ -438,10 +446,11 @@ class SettingsWindow(QWidget):
                     }
                 """)
 
-    def show_error(self, message: str) -> None:
+    def show_error(self, message: str, can_fix_driver: bool = False) -> None:
         """Show message in place of the status until the next state change."""
         self._status_dot.set_state("ERROR")
         self._status_label.setText(message)
+        self._fix_driver_btn.setVisible(can_fix_driver)
 
     @Slot(str, str, str)
     def update_device_info(
