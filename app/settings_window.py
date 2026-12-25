@@ -12,10 +12,9 @@ from __future__ import annotations
 
 import logging
 from typing import TYPE_CHECKING, Optional
-import sys
 from pathlib import Path
 
-from PySide6.QtCore import Qt, Signal, Slot, QSize
+from PySide6.QtCore import Qt, Signal, Slot
 from PySide6.QtGui import QCloseEvent, QIcon, QFont
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -25,7 +24,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
-    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -77,7 +75,6 @@ class SettingsWindow(QWidget):
       - disconnect_requested: disconnect BT only, keep engine
       - auto_reconnect_changed(bool): user toggled auto-connect to last device
       - open_log_requested: user clicked "Debug log"
-      - closed: window was closed (hidden to tray)
     """
 
     codec_changed = Signal(str)
@@ -86,7 +83,6 @@ class SettingsWindow(QWidget):
     disconnect_requested = Signal()         # disconnect BT only, keep engine
     auto_reconnect_changed = Signal(bool)
     open_log_requested = Signal()
-    closed = Signal()
 
     VERSION = "0.2.0"
 
@@ -101,9 +97,7 @@ class SettingsWindow(QWidget):
         self._current_state = "IDLE"
 
         self.setWindowTitle("Bluetooth Media Bridge")
-        # 윈도우(작업표시줄) 아이콘
-        # _app_dir = Path(__file__).resolve().parent
-        icon_path = Path(__file__).resolve().parent / "assets" / "simple" / "ico.ico"
+        icon_path = Path(__file__).resolve().parent / "assets" / "simple" / "icon.ico"
         if icon_path.is_file():
             self.setWindowIcon(QIcon(str(icon_path)))
         self.setFixedWidth(380)
@@ -500,7 +494,6 @@ class SettingsWindow(QWidget):
         """Hide to tray instead of closing."""
         self._save_config()
         self.hide()
-        self.closed.emit()
         event.ignore()
 
     def show_and_raise(self) -> None:

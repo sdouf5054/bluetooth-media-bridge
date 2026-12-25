@@ -1,7 +1,7 @@
 from PIL import Image
 from pathlib import Path
 
-src_dir = Path(r"C:\Users\slamt\Project\bluetooth-media-bridge\app\assets\simple")
+src_dir = Path(__file__).resolve().parent / "simple"
 
 sizes = [(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)]
 

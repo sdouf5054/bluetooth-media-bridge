@@ -68,12 +68,6 @@ class IPCClient:
         """Register a callback for a specific event type, or '*' for all."""
         self._callbacks.setdefault(event_type, []).append(callback)
 
-    def off(self, event_type: str, callback: EventCallback) -> None:
-        """Unregister a callback."""
-        handlers = self._callbacks.get(event_type, [])
-        if callback in handlers:
-            handlers.remove(callback)
-
     # -- connection lifecycle ------------------------------------------------
 
     async def connect(self, timeout: float = 5.0) -> None:

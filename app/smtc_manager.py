@@ -13,13 +13,12 @@ Requires: pip install winsdk
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import shutil
 import tempfile
 from enum import Enum, auto
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Callable, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -80,10 +79,6 @@ class SMTCManager:
         # Temp directory for thumbnail copies (SMTC needs a StorageFile)
         self._temp_dir: Optional[Path] = None
         self._current_thumbnail: Optional[Path] = None
-
-    @property
-    def available(self) -> bool:
-        return _WINSDK_AVAILABLE
 
     @property
     def initialized(self) -> bool:

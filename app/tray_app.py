@@ -16,13 +16,12 @@ Responsibilities:
 from __future__ import annotations
 
 import logging
-import sys
 from pathlib import Path
 from typing import Optional
 
-from PySide6.QtCore import QObject, Signal, Slot, QTimer
+from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtGui import QAction, QIcon
-from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
+from PySide6.QtWidgets import QMenu, QSystemTrayIcon
 
 logger = logging.getLogger(__name__)
 
@@ -87,10 +86,6 @@ class TrayApp(QObject):
         """Show the tray icon."""
         self._tray.show()
         logger.info("Tray icon shown")
-
-    def hide(self) -> None:
-        """Hide the tray icon."""
-        self._tray.hide()
 
     @Slot(str, str)
     def update_state(self, state_name: str, device_info: str = "") -> None:

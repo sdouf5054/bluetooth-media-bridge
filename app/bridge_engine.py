@@ -12,14 +12,13 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import shutil
 from dataclasses import dataclass, field
 from enum import Enum, auto
 from pathlib import Path
 from typing import Any, Callable, Optional
 
 from .ipc_client import IPCClient
-from .process_manager import ProcessManager, ProcessState
+from .process_manager import ProcessManager
 from .smtc_manager import SMTCManager, MediaAction
 
 logger = logging.getLogger(__name__)
@@ -56,9 +55,6 @@ class MediaMetadata:
     cover_art_handle: str = ""
     track_id: int = 0
 
-    def is_empty(self) -> bool:
-        return not self.title and not self.artist
-
     def summary(self) -> str:
         parts = []
         if self.artist:
@@ -78,7 +74,6 @@ class BridgeState:
     local_addr: str = ""         # dongle BT address
     cover_art_path: Optional[Path] = None
     codec: str = ""              # active codec: "SBC", "AAC", or ""
-    avrcp_ready: bool = False    # True once AVRCP control channel is up
 
 
 class BridgeEngine:
@@ -189,11 +184,6 @@ class BridgeEngine:
         """
         self._callbacks.setdefault(event_name, []).append(callback)
 
-    def off(self, event_name: str, callback: EngineCallback) -> None:
-        handlers = self._callbacks.get(event_name, [])
-        if callback in handlers:
-            handlers.remove(callback)
-
     # -- lifecycle -----------------------------------------------------------
 
     async def start(self) -> None:
@@ -275,11 +265,6 @@ class BridgeEngine:
             self._smtc = None
         self._reset_state()
 
-    async def restart(self) -> None:
-        """Full restart cycle."""
-        await self.stop()
-        await self.start()
-
     # -- media controls (forwarded to bt_bridge via IPC) ---------------------
 
     async def play(self) -> None:
@@ -338,7 +323,6 @@ class BridgeEngine:
         waiting for the slower AVRCP handshake.
         """
         self._state.device_addr = data.get("addr", "")
-        self._state.avrcp_ready = False
         self._set_connection(ConnectionState.CONNECTED)
         logger.info("A2DP connected: %s (AVRCP pending)", self._state.device_addr)
 
@@ -346,11 +330,10 @@ class BridgeEngine:
         """Handle AVRCP-level connection (fires after A2DP).
 
         At this point media controls (play/pause/next/prev) become available.
-        If we're already CONNECTED or STREAMING from the A2DP event, just
-        mark AVRCP as ready — no state transition needed.
+        If we're already CONNECTED or STREAMING from the A2DP event, no
+        state transition is needed.
         """
         addr = data.get("addr", "")
-        self._state.avrcp_ready = True
 
         if self._state.connection in (ConnectionState.CONNECTED, ConnectionState.STREAMING):
             # Already connected via a2dp_connected — just log AVRCP arrival
@@ -367,7 +350,6 @@ class BridgeEngine:
         self._state.playback = PlaybackStatus.UNKNOWN
         self._state.cover_art_path = None
         self._state.codec = ""
-        self._state.avrcp_ready = False
         self._set_connection(ConnectionState.READY)
         if self._smtc:
             self._smtc.clear_display()

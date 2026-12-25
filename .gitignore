@@ -8,7 +8,7 @@
 *.pklg
 *.tlv
 
-# Firmware (별도 다운로드)
+# Firmware (downloaded separately)
 rtl8761bu_fw
 rtl8761bu_config
 

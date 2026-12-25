@@ -81,7 +81,7 @@ python -m app.main
 
 A tray icon will appear. The bridge connects to your iPhone automatically if previously paired.
 
-> **Note:** Run from an MSYS2 MinGW64 terminal, or ensure `C:\msys64\mingw64\bin` is in your system PATH. Running from VSCode or cmd without this PATH will cause bt_bridge.exe to fail on startup.
+> **Note:** bt_bridge.exe needs DLLs from MSYS2. The app looks for them in `C:\msys64\mingw64\bin`. If MSYS2 is installed elsewhere, add its `mingw64\bin` folder to your system PATH.
 
 
 ## Features
@@ -140,7 +140,7 @@ bluetooth-media-bridge/
 - Realtek dongles only (for now)
 - Windows only
 - Dongle must use WinUSB driver — incompatible with Windows native Bluetooth stack while active
-- Running outside MSYS2 terminal requires `C:\msys64\mingw64\bin` in system PATH
+- MSYS2 installed outside `C:\msys64` requires its `mingw64\bin` folder in system PATH
 
 ---
 

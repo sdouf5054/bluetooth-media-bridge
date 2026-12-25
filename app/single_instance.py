@@ -1,5 +1,5 @@
 """
-single_instance.py — Windows Named Mutex + Event 기반 단일 인스턴스 관리.
+single_instance.py — Single instance guard using a Windows named mutex and event.
 """
 
 import ctypes
@@ -9,7 +9,7 @@ EVENT_NAME = "Global\\BluetoothMediaBridge_ShowWindow"
 
 
 def acquire_mutex():
-    """뮤텍스 획득 시도. 이미 실행 중이면 None 반환, 성공 시 handle 반환."""
+    """Return the mutex handle, or None if another instance is running."""
     handle = ctypes.windll.kernel32.CreateMutexW(None, False, MUTEX_NAME)
     last_err = ctypes.windll.kernel32.GetLastError()
     if last_err == 183:  # ERROR_ALREADY_EXISTS
@@ -19,7 +19,7 @@ def acquire_mutex():
 
 
 def signal_existing_instance():
-    """이미 실행 중인 인스턴스에게 창 표시 신호 전달."""
+    """Ask the running instance to show its window."""
     handle = ctypes.windll.kernel32.OpenEventW(
         0x0002, False, EVENT_NAME  # EVENT_MODIFY_STATE
     )

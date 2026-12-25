@@ -200,10 +200,6 @@ class AppConfig:
         except OSError as e:
             logger.error("Failed to save config: %s", e)
 
-    def reset(self) -> None:
-        """Reset all settings to defaults."""
-        self._data = dict(DEFAULTS)
-
     # -- startup registration ------------------------------------------------
 
     def set_launch_at_startup(self, enabled: bool) -> None:
@@ -214,11 +210,6 @@ class AppConfig:
                 logger.error("Failed to register startup")
         else:
             _unregister_startup()
-
-    @staticmethod
-    def is_startup_registered() -> bool:
-        """Check if currently registered in Windows startup."""
-        return _is_startup_registered()
 
     # -- repr ----------------------------------------------------------------
 

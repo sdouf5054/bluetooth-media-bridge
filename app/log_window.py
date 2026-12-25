@@ -16,8 +16,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from PySide6.QtCore import Qt, Slot, QTimer
-from PySide6.QtGui import QCloseEvent, QFont, QTextCursor
+from PySide6.QtCore import Qt, Slot
+from PySide6.QtGui import QCloseEvent, QFont
 from PySide6.QtWidgets import (
     QFileDialog,
     QHBoxLayout,
@@ -131,13 +131,6 @@ class LogWindow(QWidget):
         self._text.appendPlainText(f"[{ts}] {line}")
         self._line_count += 1
 
-        if self._auto_scroll:
-            self._scroll_to_bottom()
-
-    @Slot(str)
-    def append_raw(self, text: str) -> None:
-        """Append text without timestamp (for pre-formatted output)."""
-        self._text.appendPlainText(text)
         if self._auto_scroll:
             self._scroll_to_bottom()
 

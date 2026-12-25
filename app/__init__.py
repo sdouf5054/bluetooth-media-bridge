@@ -9,4 +9,5 @@
 #   tray_app       — System tray icon and menu
 #   settings_window — Settings/status window
 #   log_window     — Debug log viewer
+#   single_instance — Single instance guard
 #   main           — Entry point (asyncio + Qt integration)

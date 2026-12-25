@@ -18,7 +18,7 @@ import logging
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QObject, Signal, Slot, QTimer
+from PySide6.QtCore import QObject, Signal, QTimer
 from PySide6.QtWidgets import QApplication
 
 # ── Ensure package is importable ───────────────────────────────────────────
@@ -64,10 +64,7 @@ class _EngineBridge(QObject):
     state_changed = Signal(str, str)     # (state_name, device_info)
     metadata_changed = Signal(str, str, str)  # (title, artist, album)
     playback_changed = Signal(str)       # status string
-    cover_art_ready = Signal(str)        # file path as string
     codec_changed = Signal(str)          # codec name ("SBC", "AAC")
-    stream_started = Signal()
-    stream_stopped = Signal()
     log_line = Signal(str)
     process_exited = Signal(str)         # exit code as string (avoids int overflow on Windows)
 
@@ -80,10 +77,7 @@ class _EngineBridge(QObject):
         engine.on("state_changed", self._on_state)
         engine.on("metadata", self._on_metadata)
         engine.on("playback", self._on_playback)
-        engine.on("cover_art", self._on_cover_art)
         engine.on("codec", self._on_codec)
-        engine.on("stream_started", self._on_stream_started)
-        engine.on("stream_stopped", self._on_stream_stopped)
         engine.on("log", self._on_log)
         engine.on("process_exit", self._on_exit)
 
@@ -102,17 +96,8 @@ class _EngineBridge(QObject):
     def _on_playback(self, status: PlaybackStatus) -> None:
         self.playback_changed.emit(status.value)
 
-    def _on_cover_art(self, path: Path) -> None:
-        self.cover_art_ready.emit(str(path))
-
     def _on_codec(self, name: str) -> None:
         self.codec_changed.emit(name)
-
-    def _on_stream_started(self) -> None:
-        self.stream_started.emit()
-
-    def _on_stream_stopped(self) -> None:
-        self.stream_stopped.emit()
 
     def _on_log(self, line: str) -> None:
         self.log_line.emit(line)
@@ -154,7 +139,7 @@ class Application:
         # Engine → Qt bridge
         self._bridge = _EngineBridge(self._engine)
 
-        # ── 단일 인스턴스: show-window 이벤트 폴링 ──
+        # ── Single instance: poll the show-window event ──
         self._show_event_handle = ctypes.windll.kernel32.CreateEventW(
             None, True, False, EVENT_NAME  # manual-reset, initially non-signaled
         )
@@ -166,12 +151,11 @@ class Application:
         self._connect_signals()
 
     def _check_show_event(self) -> None:
-        """500ms마다 폴링 — 두 번째 인스턴스가 신호를 보냈으면 창 표시."""
+        """Show the window if a second instance has signaled."""
         if not self._show_event_handle:
             return
-        # timeout=0: 블로킹 없이 즉시 확인
         result = ctypes.windll.kernel32.WaitForSingleObject(
-            self._show_event_handle, 0
+            self._show_event_handle, 0  # returns at once instead of blocking the UI
         )
         if result == 0:  # WAIT_OBJECT_0 = signaled
             ctypes.windll.kernel32.ResetEvent(self._show_event_handle)
@@ -345,7 +329,6 @@ class Application:
 
     def _quit(self) -> None:
         """Graceful shutdown."""
-        # 이벤트 핸들 정리
         if self._show_event_handle:
             ctypes.windll.kernel32.CloseHandle(self._show_event_handle)
             self._show_event_handle = None
@@ -413,13 +396,13 @@ def main() -> None:
         datefmt="%H:%M:%S",
     )
 
-    # ── 단일 인스턴스 체크 ──────────────────────────────────────────────────
+    # ── Single instance check ──────────────────────────────────────────────────
     mutex = acquire_mutex()
     if mutex is None:
         logger.info("Another instance is already running. Signaling it to show.")
         signal_existing_instance()
         sys.exit(0)
-    # mutex는 프로세스 종료 시 OS가 자동 해제
+    # Windows releases the mutex when the process exits
 
     verify_startup_path()
     _set_app_id()
@@ -428,7 +411,6 @@ def main() -> None:
     qt_app.setApplicationName("Bluetooth Media Bridge")
     qt_app.setQuitOnLastWindowClosed(False)
 
-    # 작업표시줄 아이콘 설정
     from PySide6.QtGui import QIcon
     from pathlib import Path
     icon_path = Path(__file__).resolve().parent / "assets" / "simple" / "icon.ico"

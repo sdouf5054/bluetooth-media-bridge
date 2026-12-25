@@ -2,7 +2,7 @@
 process_manager.py — bt_bridge.exe subprocess lifecycle management.
 
 Responsibilities:
-  - Start / stop / restart bt_bridge.exe
+  - Start / stop bt_bridge.exe
   - Capture stdout/stderr via async readers, forward to callbacks
   - Monitor process health, emit events on unexpected exit
   - Pass --codec argument to bt_bridge.exe based on configuration
@@ -13,7 +13,6 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
-import signal
 from enum import Enum, auto
 from pathlib import Path
 from typing import Callable, Optional
@@ -76,7 +75,7 @@ class ProcessManager:
 
     @preferred_codec.setter
     def preferred_codec(self, value: str) -> None:
-        """Set preferred codec. Takes effect on next start/restart."""
+        """Set preferred codec. Takes effect on next start."""
         self._preferred_codec = value
 
     # -- lifecycle -----------------------------------------------------------
@@ -153,11 +152,6 @@ class ProcessManager:
             await self._process.wait()
 
         await self._cleanup()
-
-    async def restart(self, timeout: float = 5.0) -> None:
-        """Stop then start."""
-        await self.stop(timeout=timeout)
-        await self.start()
 
     # -- internals -----------------------------------------------------------
 
