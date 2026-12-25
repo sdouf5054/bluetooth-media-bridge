@@ -50,7 +50,7 @@ class IPCClient:
         self._reconnect_task: Optional[asyncio.Task] = None
         self._connected = False
         self._closing = False  # True when disconnect() was called intentionally
-        self._buffer = ""
+        self._buffer = b""
 
         # Callbacks: type -> list of handlers
         # Special type "*" matches all events
@@ -89,7 +89,7 @@ class IPCClient:
             raise ConnectionError(f"Cannot connect to {self._host}:{self._port}") from e
 
         self._connected = True
-        self._buffer = ""
+        self._buffer = b""
         logger.info("IPC connected to %s:%d", self._host, self._port)
         self._dispatch("_connected", {"host": self._host, "port": self._port})
 
@@ -152,7 +152,7 @@ class IPCClient:
                 if not data:
                     # Server closed connection
                     break
-                self._buffer += data.decode("utf-8", errors="replace")
+                self._buffer += data  # a read can end in the middle of a UTF-8 character
                 self._process_buffer()
         except asyncio.CancelledError:
             return
@@ -165,9 +165,9 @@ class IPCClient:
 
     def _process_buffer(self) -> None:
         """Extract complete JSON lines from the buffer and dispatch them."""
-        while "\n" in self._buffer:
-            line, self._buffer = self._buffer.split("\n", 1)
-            line = line.strip()
+        while b"\n" in self._buffer:
+            raw_line, self._buffer = self._buffer.split(b"\n", 1)
+            line = raw_line.decode("utf-8", errors="replace").strip()
             if not line:
                 continue
             try:
@@ -227,7 +227,7 @@ class IPCClient:
                 pass
         self._writer = None
         self._reader = None
-        self._buffer = ""
+        self._buffer = b""
 
     def _schedule_reconnect(self) -> None:
         """Schedule an automatic reconnect attempt."""

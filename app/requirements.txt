@@ -13,6 +13,8 @@ qasync>=0.27
 winsdk>=1.0.0b10; sys_platform == "win32"
 
 # --- Dev / optional ---
+# Tests (run: python -m pytest)
+# pytest>=8.0
 # Icon generation (only needed if regenerating tray icons)
 # cairosvg>=2.7
 # Pillow>=10.0
