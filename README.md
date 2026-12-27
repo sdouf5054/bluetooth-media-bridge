@@ -21,7 +21,7 @@ iPhone  ──A2DP──►  bt_bridge.exe  ──TCP/IPC──►  Python GUI
 
 ### Software
 - Windows 10/11
-- [MSYS2](https://www.msys2.org/) (MinGW64)
+- [MSYS2](https://www.msys2.org/) (MinGW64) — only to build bt_bridge.exe, not to run it
 - [Zadig](https://zadig.akeo.ie/) — to replace the dongle driver with WinUSB
 - Python 3.11 or 3.12 (`winsdk` has no prebuilt package for newer versions)
 
@@ -60,7 +60,10 @@ cd bluetooth_bridge/btstack/port/windows-winusb
 mkdir build && cd build
 cmake .. -G "Ninja"
 ninja bt_bridge -j$(nproc)
+cp /mingw64/bin/libportaudio.dll /mingw64/bin/libfdk-aac-2.dll .
 ```
+
+The last command puts the required DLLs next to bt_bridge.exe, so the app runs without MSYS2.
 
 ### 5. Add the Dongle Firmware
 
@@ -83,7 +86,7 @@ python -m app.main
 
 A tray icon will appear. The bridge connects to your iPhone automatically if previously paired.
 
-> **Note:** bt_bridge.exe needs DLLs from MSYS2. The app looks for them in `C:\msys64\mingw64\bin`. If MSYS2 is installed elsewhere, add its `mingw64\bin` folder to your system PATH.
+> **Note:** If Windows reports that `libportaudio.dll` or `libfdk-aac-2.dll` is missing, copy it from MSYS2's `mingw64\bin` folder to the `build/` folder that contains bt_bridge.exe. `build/` is not tracked by git, so deleting it also removes bt_bridge.exe and these DLLs.
 
 
 ## Features
@@ -143,7 +146,6 @@ bluetooth-media-bridge/
 - Realtek dongles only (for now)
 - Windows only
 - Dongle must use WinUSB driver — incompatible with Windows native Bluetooth stack while active
-- MSYS2 installed outside `C:\msys64` requires its `mingw64\bin` folder in system PATH
 
 ---
 
