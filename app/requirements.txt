@@ -12,6 +12,9 @@ qasync>=0.27
 # Only needed on Windows; harmless to list on other platforms
 winsdk>=1.0.0b10; sys_platform == "win32"
 
+# Start menu shortcut (gives the media controls the app name)
+pywin32>=306; sys_platform == "win32"
+
 # --- Dev / optional ---
 # Tests (run: python -m pytest)
 # pytest>=8.0

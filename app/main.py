@@ -56,6 +56,14 @@ def _set_app_id() -> None:
             pass
 
 
+def _ensure_start_menu_shortcut() -> None:
+    try:
+        from app.start_menu import ensure_shortcut
+        ensure_shortcut(APP_USER_MODEL_ID)
+    except Exception:  # without the shortcut only the name in the media controls is missing
+        logger.exception("Failed to create the Start menu shortcut")
+
+
 # ── Engine-to-Qt signal bridge ─────────────────────────────────────────────
 
 class _EngineBridge(QObject):
@@ -424,6 +432,7 @@ def main() -> None:
 
     verify_startup_path()
     _set_app_id()
+    _ensure_start_menu_shortcut()
 
     qt_app = QApplication(sys.argv)
     qt_app.setApplicationName("Bluetooth Media Bridge")

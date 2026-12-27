@@ -84,7 +84,7 @@ pip install -r app/requirements.txt
 python -m app.main
 ```
 
-A tray icon will appear.
+A tray icon will appear. The app also adds a **Bluetooth Bridge** shortcut to the Start menu; Windows shows the shortcut's name in the media controls, so rename the shortcut to change it.
 
 - **First time:** on your iPhone, open Settings → Bluetooth and select **BT Bridge**.
 - **After that:** the bridge connects to your iPhone automatically.
@@ -137,6 +137,7 @@ bluetooth-media-bridge/
 │   ├── ipc_client.py     # TCP client for bt_bridge
 │   ├── dongle_driver.py  # WinUSB driver repair
 │   ├── smtc_manager.py   # Windows media controls
+│   ├── start_menu.py     # Start menu shortcut
 │   └── single_instance.py
 ├── bluetooth_bridge/
 │   └── btstack/          # BTstack submodule

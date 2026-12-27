@@ -51,17 +51,22 @@ _REG_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 _REG_NAME = "BluetoothMediaBridge"
 
 
-def _get_startup_command() -> str:
-    """Build the correct startup command for the current environment."""
+def get_launch_target() -> tuple[str, str]:
+    """Return the executable and its argument string for the current environment."""
     if getattr(sys, "frozen", False):
-        return f'"{sys.executable}" --startup'
+        return sys.executable, ""
     else:
         python_dir = os.path.dirname(sys.executable)
         pythonw = os.path.join(python_dir, "pythonw.exe")
         if not os.path.exists(pythonw):
             pythonw = sys.executable
         main_py = str(Path(__file__).resolve().parent / "main.py")
-        return f'"{pythonw}" "{main_py}" --startup'
+        return pythonw, f'"{main_py}"'
+
+
+def _get_startup_command() -> str:
+    exe, arguments = get_launch_target()
+    return " ".join(filter(None, [f'"{exe}"', arguments, "--startup"]))
 
 
 def _is_startup_registered() -> bool:

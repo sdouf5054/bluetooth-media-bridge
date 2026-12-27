@@ -6,6 +6,7 @@
 #   ipc_client     — TCP client for bt_bridge IPC protocol
 #   dongle_driver  — WinUSB driver repair
 #   smtc_manager   — Windows SMTC integration
+#   start_menu     — Start menu shortcut that names the app
 #   config         — Persistent JSON configuration
 #   tray_app       — System tray icon and menu
 #   settings_window — Settings/status window
