@@ -40,14 +40,14 @@ Windows can switch the dongle back to the TP-Link driver. The app then shows a *
 ### 2. Install MSYS2 Dependencies
 
 ```bash
-pacman -S mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja \
+pacman -S mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja \
           mingw-w64-x86_64-portaudio mingw-w64-x86_64-fdk-aac
 ```
 
 ### 3. Clone
 
 ```bash
-git clone --recurse-submodules https://github.com/yourname/bluetooth-media-bridge
+git clone --recurse-submodules https://github.com/sdouf5054/bluetooth-media-bridge
 cd bluetooth-media-bridge
 ```
 
@@ -67,7 +67,7 @@ The last command puts the required DLLs next to bt_bridge.exe, so the app runs w
 
 ### 5. Add the Dongle Firmware
 
-Put `rtl8761bu_fw` and `rtl8761bu_config` in `%LOCALAPPDATA%\BluetoothMediaBridge` (create the folder if needed).
+Download `rtl8761bu_fw.bin` and `rtl8761bu_config.bin` from [linux-firmware](https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/tree/rtl_bt) and remove the `.bin` extension. Put both files in `%LOCALAPPDATA%\BluetoothMediaBridge` (create the folder if needed).
 
 This folder also holds the pairing keys, the last connected device and the log, so deleting `build/` does not affect them.
 
@@ -84,7 +84,10 @@ pip install -r app/requirements.txt
 python -m app.main
 ```
 
-A tray icon will appear. The bridge connects to your iPhone automatically if previously paired.
+A tray icon will appear.
+
+- **First time:** on your iPhone, open Settings → Bluetooth and select **BT Bridge**.
+- **After that:** the bridge connects to your iPhone automatically.
 
 > **Note:** If Windows reports that `libportaudio.dll` or `libfdk-aac-2.dll` is missing, copy it from MSYS2's `mingw64\bin` folder to the `build/` folder that contains bt_bridge.exe. `build/` is not tracked by git, so deleting it also removes bt_bridge.exe and these DLLs.
 
@@ -109,7 +112,8 @@ A tray icon will appear. The bridge connects to your iPhone automatically if pre
 
 | Chipset | Example | Support |
 |---------|---------|---------|
-| Realtek RTL8761B/BU | TP-Link UB500, ASUS BT500 | ✅ Tested |
+| Realtek RTL8761B/BU | TP-Link UB500 | ✅ Tested |
+| Realtek RTL8761B/BU | ASUS BT500 | ⚠️ Likely works, untested |
 | Other Realtek | Various | ⚠️ Likely works, untested |
 | Intel / CSR / Broadcom / MediaTek | Various | ❌ Not supported |
 
@@ -150,6 +154,8 @@ bluetooth-media-bridge/
 ---
 
 ## License
+
+**Personal, non-commercial use only**, because of the BTstack license.
 
 Based on [BTstack](https://github.com/bluekitchen/btstack) by BlueKitchen GmbH (non-commercial license).  
 Python GUI and bt_bridge.c modifications: MIT.
